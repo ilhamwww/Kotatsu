@@ -1,5 +1,8 @@
 name: Build Kotatsu APK
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
@@ -70,3 +73,18 @@ jobs:
           name: Kaze-Manga-Debug-APK
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
+
+      - name: Publish APK to rolling release
+        if: success() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          cp "$APK" KazeManga-debug.apk
+          TAG=ci-latest
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --title "CI build (latest)" --notes "APK debug otomatis"
+          fi
+          gh release upload "$TAG" KazeManga-debug.apk --clobber
+          gh release edit "$TAG" --notes "APK debug otomatis dari ${{ github.ref_name }} @ ${{ github.sha }} ($(date -u +%FT%TZ))"
