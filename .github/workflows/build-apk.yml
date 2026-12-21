@@ -75,6 +75,20 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
+      - name: Publish build log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          tail -c 80000 build.log > build-fail.log 2>/dev/null || echo "no build.log" > build-fail.log
+          TAG=ci-build-log
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --title "CI build log" --notes "log kegagalan build"
+          fi
+          gh release upload "$TAG" build-fail.log --clobber
+          gh release edit "$TAG" --notes "log kegagalan build ${{ github.sha }} ($(date -u +%FT%TZ))"
+
       - name: Publish APK to rolling release
         if: success() && github.event_name != 'pull_request'
         env:
