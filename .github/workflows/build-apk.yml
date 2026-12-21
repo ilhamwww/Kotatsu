@@ -44,6 +44,10 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      - name: Print hilt/dagger versions
+        run: |
+          { echo "=== resolved hilt/dagger ==="; ./gradlew -q :app:dependencies --configuration debugCompileClasspath 2>/dev/null | grep -E "hilt|dagger" | sort -u | head -20; } | tee -a build.log
+
       - name: Build Debug APK
         run: |
           set -o pipefail
